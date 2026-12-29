@@ -285,6 +285,24 @@ def test_listing_providers_runs_a_dependency_check_only_for_an_enabled_one(clien
     assert resp.status_code == 200, resp.text
     row = next(p for p in resp.json()["providers"] if p["name"] == "ownprov")
     assert marker.exists() is row["setup"]["dependencies_installed"] is not parked
+    # "Not checked" must not read as "not installed": both responses a client reads say the provider is off.
+    config = client.get("/api/memory/providers/ownprov/config").json()
+    for setup in (row["setup"], config["setup"]):
+        assert ("plugins.disabled lists it" in (setup.get("parked_notice") or "")) is parked
+    assert (row["status"] == "unavailable") is parked
+
+
+def test_a_parked_provider_with_an_unreadable_dependency_declaration_still_says_it_is_off(client):
+    from hermes_constants import get_hermes_home
+
+    home = get_hermes_home()
+    (home / "plugins" / "ownprov" / "pyproject.toml").write_text("not toml [", encoding="utf-8")
+    _park(home, "ownprov")
+
+    row = next(p for p in client.get("/api/memory").json()["providers"] if p["name"] == "ownprov")
+
+    assert row["setup"]["dependencies_installed"] is False
+    assert "plugins.disabled lists it" in row["setup"]["parked_notice"]
 
 
 def test_a_secondary_profile_panel_names_that_profile_and_its_refused_save_changes_nothing(client, monkeypatch):

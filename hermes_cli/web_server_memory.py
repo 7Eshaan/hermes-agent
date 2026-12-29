@@ -321,11 +321,9 @@ def _memory_provider_is_configured(name: str, provider: Any) -> bool:
 
 
 def _memory_provider_status(row: dict[str, Any], setup: dict[str, Any], configured: bool, schema_fields: list) -> str:
-    from plugins.memory import parked_provider_notice
-
     if row["missing"]:
         return "missing"
-    if parked_provider_notice(row["name"]):  # plugins.disabled parks it: it will not load
+    if setup.get("parked_notice"):  # plugins.disabled parks it: it will not load
         return "unavailable"
     if not setup.get("dependencies_installed", True):
         return "unavailable"
@@ -360,12 +358,15 @@ def _discover_memory_provider_statuses() -> list[dict[str, Any]]:
             "missing": True,
         }
 
+    from plugins.memory import parked_provider_notice
+
     providers: list[dict[str, Any]] = []
     for name in sorted(discovered):
         row = discovered[name]
         missing = row["missing"]
         provider = None if missing else _load_memory_provider(name)
-        setup = _memory_provider_setup_info(name)
+        # The notice tells a client "turned off, not checked" from "dependencies not installed".
+        setup = {**_memory_provider_setup_info(name), "parked_notice": parked_provider_notice(name)}
         configured = False if missing else _memory_provider_is_configured(name, provider)
         schema_fields = [] if missing else _normalize_memory_provider_schema(name, provider)
         providers.append({

@@ -1,4 +1,18 @@
-import type { MemoryProviderSetupInfo } from "@/lib/api";
+export interface MemoryProviderExternalDependency {
+  name: string;
+  install: string;
+  check: string;
+}
+
+export interface MemoryProviderSetupInfo {
+  pip_dependencies: string[];
+  python_dependencies_declared?: boolean;
+  external_dependencies: MemoryProviderExternalDependency[];
+  required_env: string[];
+  dependencies_installed: boolean;
+  /** Why `plugins.disabled` keeps this provider off; its dependencies were then not checked. */
+  parked_notice?: string | null;
+}
 
 export function setupHasDetails(setup?: MemoryProviderSetupInfo): boolean {
   return Boolean(
