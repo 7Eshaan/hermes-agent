@@ -32,6 +32,7 @@ from tools.mcp.auth.storage import HermesTokenStorage, _get_token_dir, _model_js
 from tools.mcp.call_failures import _TOOL_CALL_REJECTIONS
 from tools.mcp.missing_scope import insufficient_scope
 from tools.mcp.models import _sanitize_error
+from utils.url_safety import refuse_cloud_metadata
 
 logger = logging.getLogger(__name__)
 
@@ -1269,7 +1270,8 @@ class HermesMCPOAuthProvider(_SDKOAuthClientProvider):
                 return True, None
             return (True, asm) if asm else (False, None)
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(timeout=10.0,
+                                     event_hooks={"request": [refuse_cloud_metadata(httpx)]}) as client:
             prm_urls = build_protected_resource_metadata_discovery_urls(None, server_url)
             prm = await _first_valid(prm_urls, "PRM", _parse_prm)
             if prm:
